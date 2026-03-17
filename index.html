@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Page Replacement Dashboard</title>
+<style>
+body {
+    font-family: Arial;
+    text-align: center;
+    background: #f5f5f5;
+}
+h1 { margin-top: 20px; }
+button {
+    padding: 10px 20px;
+    margin: 10px;
+    font-size: 16px;
+    cursor: pointer;
+}
+#inputSection, #resultSection {
+    display: none;
+    margin-top: 20px;
+}
+table {
+    margin: auto;
+    border-collapse: collapse;
+}
+td, th {
+    border: 1px solid black;
+    padding: 8px;
+}
+</style>
+</head>
+<body>
+
+<h1>Page Replacement Algorithms Dashboard</h1>
+
+<div id="dashboard">
+    <button onclick="selectAlgo('FIFO')">FIFO</button>
+    <button onclick="selectAlgo('LRU')">LRU</button>
+    <button onclick="selectAlgo('OPTIMAL')">Optimal</button>
+    <button onclick="selectAlgo('LFU')">LFU</button>
+</div>
+
+<div id="inputSection">
+    <h2 id="algoTitle"></h2>
+    Frames: <input id="frames" type="number"><br><br>
+    Reference String:
+    <input id="ref" placeholder="Example: 7 0 1 2 0 3 0 4"><br><br>
+    <button onclick="runAlgorithm()">Submit</button>
+</div>
+
+<div id="resultSection">
+    <h2>Result</h2>
+    <div id="output"></div>
+</div>
+
+<script>
+let algorithm = "";
+
+function selectAlgo(algo){
+    algorithm = algo;
+    document.getElementById("dashboard").style.display="none";
+    document.getElementById("inputSection").style.display="block";
+    document.getElementById("algoTitle").innerText = algo+" Algorithm";
+}
+
+function runAlgorithm(){
+    let frames = parseInt(document.getElementById("frames").value);
+    let ref = document.getElementById("ref").value.split(" ").map(Number);
+
+    let result;
+
+    if(algorithm==="FIFO") result=fifo(frames,ref);
+    else if(algorithm==="LRU") result=lru(frames,ref);
+    else if(algorithm==="OPTIMAL") result=optimal(frames,ref);
+    else result=lfu(frames,ref);
+
+    display(result);
+}
+
+function display(res){
+    document.getElementById("inputSection").style.display="none";
+    document.getElementById("resultSection").style.display="block";
+
+    let html="<table><tr><th>Frames</th></tr>";
+    res.steps.forEach(s=>{
+        html+="<tr><td>"+s.join(" ")+"</td></tr>";
+    });
+    html+="</table><br>";
+    html+="Page Faults: "+res.faults+"<br>";
+    html+="Page Hits: "+res.hits;
+
+    document.getElementById("output").innerHTML=html;
+}
+
+/* FIFO */
+function fifo(f,ref){
+    let frames=[], faults=0, hits=0, steps=[], i=0;
+    ref.forEach(p=>{
+        if(!frames.includes(p)){
+            faults++;
+            if(frames.length<f) frames.push(p);
+            else { frames[i]=p; i=(i+1)%f; }
+        } else hits++;
+        steps.push([...frames]);
+    });
+    return {faults,hits,steps};
+}
+
+/* LRU */
+function lru(f,ref){
+    let frames=[], recent={}, faults=0,hits=0,steps=[];
+    ref.forEach((p,i)=>{
+        if(frames.includes(p)) hits++;
+        else{
+            faults++;
+            if(frames.length<f) frames.push(p);
+            else{
+                let lru=frames.reduce((a,b)=>
+                    recent[a]<recent[b]?a:b);
+                frames[frames.indexOf(lru)]=p;
+            }
+        }
+        recent[p]=i;
+        steps.push([...frames]);
+    });
+    return {faults,hits,steps};
+}
+
+/* OPTIMAL */
+function optimal(f,ref){
+    let frames=[],faults=0,hits=0,steps=[];
+    ref.forEach((p,i)=>{
+        if(frames.includes(p)) hits++;
+        else{
+            faults++;
+            if(frames.length<f) frames.push(p);
+            else{
+                let farthest=-1,index=-1;
+                frames.forEach((fr,j)=>{
+                    let next=ref.slice(i+1).indexOf(fr);
+                    if(next==-1){ index=j; return; }
+                    if(next>farthest){
+                        farthest=next;
+                        index=j;
+                    }
+                });
+                frames[index]=p;
+            }
+        }
+        steps.push([...frames]);
+    });
+    return {faults,hits,steps};
+}
+
+/* LFU */
+function lfu(f,ref){
+    let frames=[],freq={},faults=0,hits=0,steps=[];
+    ref.forEach(p=>{
+        freq[p]=(freq[p]||0)+1;
+        if(frames.includes(p)) hits++;
+        else{
+            faults++;
+            if(frames.length<f) frames.push(p);
+            else{
+                let lfu=frames.reduce((a,b)=>
+                    freq[a]<freq[b]?a:b);
+                frames[frames.indexOf(lfu)]=p;
+            }
+        }
+        steps.push([...frames]);
+    });
+    return {faults,hits,steps};
+}
+</script>
+
+</body>
+</html>

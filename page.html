@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>FIFO Page Replacement</title>
+
+<style>
+body{
+    font-family: Arial;
+    text-align:center;
+    background:#f4f4f4;
+}
+
+input{
+    padding:8px;
+    margin:5px;
+}
+
+button{
+    padding:10px 20px;
+    cursor:pointer;
+}
+
+.refRow, .frameRow, .statusRow{
+    display:flex;
+    justify-content:center;
+    gap:12px;
+    margin-top:15px;
+}
+
+.column{
+    display:flex;
+    flex-direction:column-reverse;
+}
+
+.box{
+    width:50px;
+    height:40px;
+    border:2px solid black;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:white;
+    font-size:18px;
+}
+
+.ref{
+    width:50px;
+    font-weight:bold;
+    font-size:18px;
+}
+
+.status{
+    width:50px;
+    font-weight:bold;
+    font-size:16px;
+}
+
+h3{
+    margin-top:20px;
+}
+</style>
+
+</head>
+<body>
+
+<h1>FIFO Page Replacement</h1>
+
+Frames:
+<input id="frames" type="number"><br>
+
+Reference String:
+<input id="ref" placeholder="Example: 1 3 0 3 5 6 3"><br>
+
+<button onclick="runFIFO()">Submit</button>
+
+<div id="output"></div>
+
+<script>
+
+function runFIFO(){
+
+    let f=parseInt(document.getElementById("frames").value);
+    let ref=document.getElementById("ref").value.split(" ").map(Number);
+
+    let frames=[],faults=0,hits=0,i=0,steps=[],status=[];
+
+    ref.forEach(p=>{
+
+        if(!frames.includes(p)){
+            faults++;
+            status.push("Miss");
+
+            if(frames.length<f)
+                frames.push(p);
+            else{
+                frames[i]=p;
+                i=(i+1)%f;
+            }
+        }
+        else{
+            hits++;
+            status.push("Hit");
+        }
+
+        steps.push([...frames]);
+    });
+
+    showResult(steps,status,ref,faults);
+}
+
+
+function showResult(steps,status,ref,faults){
+
+    let maxFrames=Math.max(...steps.map(s=>s.length));
+
+    let html="";
+
+    /* Reference row */
+    html+="<div class='refRow'>";
+    ref.forEach(r=>{
+        html+="<div class='ref'>"+r+"</div>";
+    });
+    html+="</div>";
+
+    /* Frame boxes */
+    html+="<div class='frameRow'>";
+
+    steps.forEach(step=>{
+
+        html+="<div class='column'>";
+
+        for(let i=0;i<maxFrames;i++){
+            html+="<div class='box'>"
+                +(step[i]!==undefined?step[i]:"")
+                +"</div>";
+        }
+
+        html+="</div>";
+    });
+
+    html+="</div>";
+
+    /* Hit/Miss row */
+    html+="<div class='statusRow'>";
+    status.forEach(s=>{
+        html+="<div class='status'>"+s+"</div>";
+    });
+    html+="</div>";
+
+    html+="<h3>Total Page Faults = "+faults+"</h3>";
+
+    document.getElementById("output").innerHTML=html;
+}
+
+</script>
+
+</body>
+</html>

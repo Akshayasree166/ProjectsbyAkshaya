@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Page Replacement Algorithms</title>
+<link rel="stylesheet" href="style.css">
+<style>
+ 
+body{
+    font-family: Arial;
+    text-align:center;
+    background: #b0aac0;
+    margin:0;
+}
+.h1{
+    padding-top: 80px;   /* moves only heading text down */
+    margin: 0;
+}
+/* Center card container */
+.dashboard{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    width:300px;
+    margin:50px auto;
+    padding:30px;
+    background:#6f6786;
+    border-radius:12px;
+    box-shadow:0 4px 12px rgba(0,0,0,0.2);
+}
+
+/* Equal buttons */
+.dashboard button{
+    width:200px;          /* equal size */
+    padding:15px;
+    margin:10px 0;
+    font-size:18px;
+    border:none;
+    border-radius:6px;
+    cursor:pointer;
+    background:#fff6f6;
+}
+
+.dashboard button:hover{
+    background:#e0cded;
+}
+
+#inputSection{ display:none; }
+
+input{
+    padding:8px;
+    margin:5px;
+}
+
+/* Output layout */
+.refRow, .frameRow, .statusRow{
+    display:flex;
+    justify-content:center;
+    gap:10px;
+    margin-top:15px;
+}
+
+.column{
+    display:flex;
+    flex-direction:column-reverse;
+}
+
+.box{
+    width:50px;
+    height:40px;
+    border:2px solid black;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#c1b4e1;
+}
+/* BODY */
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    text-align: center;
+}
+
+/* HEADINGS */
+h1 {
+    margin-top: 60px;
+    font-size: 38px;
+}
+
+h2 {
+    margin-top: 20px;
+}
+
+/* BACK BUTTON */
+.back-btn {
+    position: absolute;
+    top: 20px;
+    right: 30px;
+    padding: 10px 20px;
+    border: 1px solid black;
+    border-radius: 6px;
+    text-decoration: none;
+    background: white;
+    color: black;
+}
+
+/* MAIN CONTAINER */
+.container {
+    margin-top: 60px;
+}
+
+/* FORM ALIGNMENT */
+.form-group {
+    width: 500px;
+    margin: 20px auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+}
+
+/* LABEL COLUMN */
+.form-group label {
+    width: 200px;
+    text-align: right;
+    margin-right: 20px;
+    font-size: 18px;
+}
+
+/* INPUT BOX */
+.form-group input {
+    width: 260px;
+    padding: 10px;
+    font-size: 16px;
+}
+
+/* SUBMIT BUTTON */
+.submit-btn {
+    display: block;
+    margin: 30px auto;
+    padding: 14px 40px;
+    font-size: 18px;
+    border: 1px solid black;
+    border-radius: 6px;
+    background: white;
+    cursor: pointer;
+}
+
+.submit-btn:hover {
+    background-color: lightgray;
+}
+.ref{ width:50px; font-weight:bold; }
+.status{ width:50px; font-weight:bold; }
+</style>
+
+</head>
+<body>
+
+<h1 class="h1">Page Replacement Algorithm</h1>
+
+<!-- Dashboard -->
+<div class="dashboard" id="dashboard">
+    <button onclick="selectAlgo('FIFO')">FIFO</button>
+    <button onclick="selectAlgo('LRU')">LRU</button>
+    <button onclick="selectAlgo('OPTIMAL')">Optimal</button>
+    <button onclick="selectAlgo('MRU')">MRU</button>
+</div>
+
+<!-- Input -->
+<div id="inputSection">
+    <h2 id="title"></h2>
+
+    Frames:
+    <input id="frames" type="number"><br>
+
+    Reference String:
+    <input id="ref" placeholder="Example: 1, 3, 0, 3, 5, 6, 3"><br>
+
+    <button onclick="runAlgorithm()">Submit</button>
+    <br><br>
+    <button onclick="location.reload()">Back</button>
+</div>
+
+<div id="output"></div>
+
+<script>
+
+let algo="";
+
+function selectAlgo(a){
+    algo=a;
+    document.getElementById("dashboard").style.display="none";
+    document.getElementById("inputSection").style.display="block";
+    document.getElementById("title").innerText=a+" Algorithm";
+}
+
+/* FIXED INPUT PARSING */
+function getReference(){
+    return document.getElementById("ref").value
+        .replace(/,/g,' ')        // remove commas
+        .trim()
+        .split(/\s+/)
+        .map(Number)
+        .filter(n=>!isNaN(n));
+}
+
+function runAlgorithm(){
+
+    let f=parseInt(document.getElementById("frames").value);
+    let ref=getReference();
+
+    if(algo==="FIFO") fifo(f,ref);
+    if(algo==="LRU") lru(f,ref);
+    if(algo==="OPTIMAL") optimal(f,ref);
+    if(algo==="MRU") mru(f,ref);
+}
+
+/* FIFO */
+function fifo(f,ref){
+
+    let frames=[], pointer=0;
+    let hits=0, faults=0;
+    let steps=[], status=[];
+
+    ref.forEach(page=>{
+
+        if(frames.includes(page)){
+            hits++;
+            status.push("Hit");
+        }
+        else{
+            faults++;
+            status.push("Miss");
+
+            if(frames.length<f)
+                frames.push(page);
+            else{
+                frames[pointer]=page;
+                pointer=(pointer+1)%f;
+            }
+        }
+
+        steps.push([...frames]);
+    });
+
+    showResult(steps,status,ref,hits,faults);
+}
+
+/* LRU */
+function lru(f,ref){
+
+    let frames=[], recent={};
+    let hits=0,faults=0;
+    let steps=[],status=[];
+
+    ref.forEach((page,i)=>{
+
+        if(frames.includes(page)){
+            hits++;
+            status.push("Hit");
+        }
+        else{
+            faults++;
+            status.push("Miss");
+
+            if(frames.length<f)
+                frames.push(page);
+            else{
+                let lru=frames.reduce((a,b)=>
+                    recent[a]<recent[b]?a:b);
+                frames[frames.indexOf(lru)]=page;
+            }
+        }
+
+        recent[page]=i;
+        steps.push([...frames]);
+    });
+
+    showResult(steps,status,ref,hits,faults);
+}
+
+/* Optimal */
+function optimal(f,ref){
+
+    let frames=[];
+    let hits=0,faults=0;
+    let steps=[],status=[];
+
+    ref.forEach((page,i)=>{
+
+        if(frames.includes(page)){
+            hits++;
+            status.push("Hit");
+        }
+        else{
+            faults++;
+            status.push("Miss");
+
+            if(frames.length<f)
+                frames.push(page);
+            else{
+                let farthest=-1,index=0;
+
+                frames.forEach((fr,j)=>{
+                    let next=ref.slice(i+1).indexOf(fr);
+                    if(next==-1){ index=j; return; }
+                    if(next>farthest){ farthest=next; index=j; }
+                });
+
+                frames[index]=page;
+            }
+        }
+
+        steps.push([...frames]);
+    });
+
+    showResult(steps,status,ref,hits,faults);
+}
+
+/* MRU */
+function mru(f,ref){
+
+    let frames=[], recent={};
+    let hits=0,faults=0;
+    let steps=[],status=[];
+
+    ref.forEach((page,i)=>{
+
+        if(frames.includes(page)){
+            hits++;
+            status.push("Hit");
+        }
+        else{
+            faults++;
+            status.push("Miss");
+
+            if(frames.length<f)
+                frames.push(page);
+            else{
+                let mru=frames.reduce((a,b)=>
+                    recent[a]>recent[b]?a:b);
+                frames[frames.indexOf(mru)]=page;
+            }
+        }
+
+        recent[page]=i;
+        steps.push([...frames]);
+    });
+
+    showResult(steps,status,ref,hits,faults);
+}
+
+/* DISPLAY RESULT */
+function showResult(steps,status,ref,hits,faults){
+
+    let totalRef = ref.length;
+
+    let hitRatio=(hits/totalRef).toFixed(2);
+    let missRatio=(faults/totalRef).toFixed(2);
+
+    let maxFrames=Math.max(...steps.map(s=>s.length));
+    let html="";
+
+    /* Reference row */
+    html+="<div class='refRow'>";
+    ref.forEach(r=> html+="<div class='ref'>"+r+"</div>");
+    html+="</div>";
+
+    /* Frame boxes */
+    html+="<div class='frameRow'>";
+    steps.forEach(step=>{
+        html+="<div class='column'>";
+        for(let i=0;i<maxFrames;i++){
+            html+="<div class='box'>"
+                +(step[i]!==undefined?step[i]:"")
+                +"</div>";
+        }
+        html+="</div>";
+    });
+    html+="</div>";
+
+    /* Hit/Miss row */
+    html+="<div class='statusRow'>";
+    status.forEach(s=> html+="<div class='status'>"+s+"</div>");
+    html+="</div>";
+    /* Calculation explanation */
+    html+=`
+        
+        <h3>Calculation</h3>
+
+        Total References = ${totalRef}<br>
+        Total Hits = ${hits}<br>
+        Total Page Faults (Misses) = ${faults}<br><br>
+
+        <b>Page Fault Formula:</b><br>
+        Page Faults = Total References − Hits<br>
+        = ${totalRef} − ${hits} = <b>${faults}</b><br><br>
+
+        <b>Hit Ratio Formula:</b><br>
+        Hit Ratio = Hits / Total References<br>
+        = ${hits}/${totalRef} = <b>${hitRatio}</b><br><br>
+
+        <b>Miss Ratio Formula:</b><br>
+        Miss Ratio = Faults / Total References<br>
+        = ${faults}/${totalRef} = <b>${missRatio}</b>
+    `;
+
+    document.getElementById("output").innerHTML=html;
+}
+
+</script>
+
+</body>
+</html>
